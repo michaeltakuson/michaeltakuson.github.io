@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>新しいURLへ移動</title>
+<style>body{font-family:system-ui,sans-serif;max-width:30em;margin:3em auto;padding:0 1em;line-height:1.7}
+button{display:block;width:100%;font-size:1rem;padding:.8em;margin:.6em 0}textarea{width:100%;height:6em}</style></head>
+<body><div id="box"><p>移動しています…</p></div><script>
+const NEW = 'https://michaeltackson.github.io';
+const APPS = {
+  'pdf-studio': k => k.startsWith('pdfstudio.'),
+  'yosan2': k => k.startsWith('bgt_'),
+  'tiny_game_like_wii_1': k => k === 'wingman_hs',
+  'tango_general': k => k.startsWith('fc_'),
+};
+const app = location.pathname.split('/')[1];
+const target = NEW + location.pathname + location.search + location.hash;
+const box = document.getElementById('box');
+const data = {};
+if (Object.hasOwn(APPS, app)) {
+  try { for (const k of Object.keys(localStorage)) if (APPS[app](k)) data[k] = localStorage.getItem(k); } catch (e) {}
+}
+function add(tag, text, onclick) {
+  const el = document.createElement(tag); el.textContent = text; if (onclick) el.onclick = onclick;
+  box.appendChild(el); return el;
+}
+async function send() {
+  const gz = new Blob([JSON.stringify({ app, data })]).stream().pipeThrough(new CompressionStream('gzip'));
+  const bytes = new Uint8Array(await new Response(gz).arrayBuffer());
+  let s = ''; for (const b of bytes) s += String.fromCharCode(b);
+  location.assign(NEW + '/migrate.html#' + btoa(s));
+}
+if (!Object.keys(data).length) location.replace(target);
+else {
+  box.textContent = '';
+  add('h2', 'URLが変わりました');
+  add('p', 'この端末に保存データがあります。下のボタンで新しいURLへ引き継げます。元のデータは消えません。');
+  add('button', 'データを引き継いで開く', send);
+  add('button', '引き継がずに開く', () => location.assign(target));
+  if (app === 'yosan2') {
+    add('p', '引き継げなかったときは、下の文字列をコピーして、新しいアプリの「読み込む」欄に貼り付けてください。');
+    add('textarea', JSON.stringify({ app: 'budget-tree', ver: 2, data }));
+  }
+}
+</script></body></html>
